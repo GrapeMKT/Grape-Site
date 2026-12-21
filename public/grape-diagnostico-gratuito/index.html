@@ -425,7 +425,7 @@ const V={
  dor:()=>shell(3,'Seu ponto de partida','O que mais te incomoda hoje?','Escolha a queixa que mais pesa no seu dia a dia. Ela guia o resto do diagnóstico.',single(Object.entries(DATA.dores).filter(([,d])=>okSexo(d)).map(([id,d])=>({id,t:d.label})),'dor')),
  sinais:()=>shell(4,'Seus sinais',`Quais destes sinais você reconhece?`,`Sobre ${esc(D().label.toLowerCase())}. Marque tudo o que acontece com frequência. Se nenhum for o seu caso, é só continuar.`,`<div class="opts multi">${D().sinais.map((t,i)=>`<button class="opt" data-multi="${i}" aria-pressed="${S.sinais.includes(i)}"><span class="dot"></span>${esc(t)}</button>`).join('')}</div><div style="height:16px"></div><button class="btn" data-next>Continuar</button>`),
  comp:()=>shell(5,'Composição','Qual está mais perto do seu corpo hoje?','',`<div class="opts figs">${DATA.comp.filter(okSexo).map(c=>`<button class="opt" data-pick="comp" data-v="${c.id}" aria-pressed="${S.comp===c.id}">${fig(c.id)}<span>${c.t}</span></button>`).join('')}</div>`),
- medidas:()=>shell(6,'Os seus números','Seu peso e sua altura','Só para calcular o seu IMC. Nada aparece para ninguém.',`<div class="big" id="o-peso">${S.peso}</div><div class="unit">quilos</div><input type="range" min="40" max="180" value="${S.peso}" data-range="peso" aria-label="Peso em quilos"><div class="rng"><span>40 kg</span><span>180 kg</span></div><div class="big" id="o-alt">${mt(S.alt)}</div><div class="unit">metros</div><input type="range" min="140" max="210" value="${S.alt}" data-range="alt" aria-label="Altura em metros"><div class="rng"><span>1,40 m</span><span>2,10 m</span></div><button class="btn" data-next>Continuar</button>`),
+ medidas:()=>shell(6,'Os seus números','Seu peso e sua altura','Para calcular o seu IMC e para a equipe da Grape Clinic conhecer o seu caso.',`<div class="big" id="o-peso">${S.peso}</div><div class="unit">quilos</div><input type="range" min="40" max="180" value="${S.peso}" data-range="peso" aria-label="Peso em quilos"><div class="rng"><span>40 kg</span><span>180 kg</span></div><div class="big" id="o-alt">${mt(S.alt)}</div><div class="unit">metros</div><input type="range" min="140" max="210" value="${S.alt}" data-range="alt" aria-label="Altura em metros"><div class="rng"><span>1,40 m</span><span>2,10 m</span></div><button class="btn" data-next>Continuar</button>`),
  sono:()=>shell(7,'Rotina','Como é o seu sono, na prática?','',single(DATA.sono,'sono')),
  energia:()=>shell(8,'Rotina','E a sua energia durante o dia?','',single(DATA.energia,'energia')),
  desejo:()=>shell(9,'Onde você quer chegar','Mas me conta, como você gostaria de estar se sentindo?','Escolha todas as frases que descrevem o que você quer para você.',`<div class="opts multi">${desejos().map((t,i)=>`<button class="opt" data-dmulti="${i}" aria-pressed="${S.desejos.includes(t)}"><span class="dot"></span>${esc(t)}</button>`).join('')}</div><div style="height:16px"></div><button class="btn" data-next id="b-des" ${S.desejos.length?'':'disabled'}>Continuar</button>`),
@@ -525,12 +525,12 @@ function render(){
     go(1);});
 }
 /* ENVIO DO LEAD
-   Vai para o funil Oferta Direta da Grape no CRM da Promove. De lá, a automação
-   "Enviar lead pro CRM da Grape (GrapeGest)" repassa para o GrapeGest na hora.
-   Ela só dispara com canal "typebot", por isso o canal vai assim.
+   Vai para o funil "Diagnóstico Gratuito" da Grape no CRM da Promove (não é o Oferta Direta).
+   De lá, a automação "Enviar lead pro CRM da Grape (GrapeGest)" repassa todas as respostas na hora.
+   Ela só dispara com o canal "Diagnóstico gratuito": não mudar esse texto aqui sem mudar lá.
    NÃO mandar direto daqui para o GrapeGest também: o lead chegaria duas vezes lá.
-   Peso, altura e IMC não vão no envio: a tela promete que não aparecem para ninguém. */
-const CRM_URL='https://app.promovedigital.com/api/webhook/in/54ecb12ee97d8e9dea914de19e58aa30';
+   Peso, altura e IMC também vão, por isso a tela diz que a equipe da Grape Clinic vê. */
+const CRM_URL='https://app.promovedigital.com/api/webhook/in/ceb4e25d6083d3ac16170af485896684';
 let enviado='',leadContado=false;
 function enviarLead(){
   const contato=S.tel+'|'+S.email.toLowerCase();
@@ -539,9 +539,9 @@ function enviarLead(){
   const d=D(),cp=DATA.comp.find(x=>x.id===S.comp),sono=DATA.sono.find(x=>x.id===S.sono),en=DATA.energia.find(x=>x.id===S.energia),inv=DATA.invest.find(x=>x.id===S.invest);
   let p={};try{p=window.pdRastreio?window.pdRastreio():{}}catch(e){}
   const ev='diag-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
-  const lead={nome:S.nome.trim(),email:S.email,telefone:'55'+S.tel,instagram:'',cadastro:new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}),ultima_msg:'',canal:'typebot',
+  const lead={nome:S.nome.trim(),email:S.email,telefone:'55'+S.tel,instagram:'',cadastro:new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}),ultima_msg:'',canal:'Diagnóstico gratuito',
     faturamento:inv?inv.t:'',segmento:S.prof,motivo_da_busca:d.label,
-    pagina:'Diagnóstico gratuito',sexo:M()?'Masculino':'Feminino',idade:String(S.idade),sinais:S.sinais.map(i=>T(d.sinais[i])).join('; ')||'Nenhum marcado',corpo_hoje:cp?cp.t:'',sono:sono?T(sono.t):'',energia:en?en.t:'',como_quer_se_sentir:S.desejos.map(T).join('; '),aceite_lgpd:'Sim',
+    sexo:M()?'Masculino':'Feminino',idade:String(S.idade),sinais:S.sinais.map(i=>T(d.sinais[i])).join('; ')||'Nenhum marcado',corpo_hoje:cp?cp.t:'',peso:S.peso+' kg',altura:mt(S.alt)+' m',imc:imc().toFixed(1).replace('.',','),sono:sono?T(sono.t):'',energia:en?en.t:'',como_quer_se_sentir:S.desejos.map(T).join('; '),aceite_lgpd:'Sim',
     event_id:ev,fbclid:p.fbclid||'',fbc:p.fbc||'',fbp:p.fbp||'',utm_source:p.utm_source||'',utm_medium:p.utm_medium||'',utm_campaign:p.utm_campaign||'',utm_content:p.utm_content||'',utm_term:p.utm_term||'',event_source_url:p.event_source_url||location.href.split('#')[0],user_agent:navigator.userAgent};
   const json=JSON.stringify(lead);let ok=false;
   // O CRM não responde a CORS: sai como texto simples.
